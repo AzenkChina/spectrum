@@ -1,0 +1,5 @@
+#include <windows.h>
+#include "resource.h"
+
+/* Multi-size application icon (16, 24, 32, 48, 64, 128, 256 px). */
+IDI_APP_ICON ICON "assets/spectrum.ico"

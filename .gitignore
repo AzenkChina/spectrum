@@ -1,0 +1,24 @@
+# Compiled binaries and intermediate objects
+*.exe
+*.dll
+*.o
+*.obj
+*.res
+
+# Python cache and local environments (icon generator)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local diagnostics and editor/OS byproducts
+.acl-out/
+*.log
+*.tmp
+*.user
+.vs/
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,12 @@
+* text=auto
+
+# Keep Windows scripts and documentation/source consistently encoded.
+*.bat text eol=crlf
+*.c text eol=lf
+*.h text eol=lf
+*.rc text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.ico binary
+*.png binary
