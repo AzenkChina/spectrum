@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up MinGW-w64 toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $mingwBin = 'C:\mingw64\bin'
+          $gcc = Join-Path $mingwBin 'x86_64-w64-mingw32-gcc.exe'
+          if (-not (Test-Path -LiteralPath $gcc -PathType Leaf)) {
+            throw "Preinstalled MinGW-w64 not found at $mingwBin (windows-latest ships gcc under C:\mingw64\bin)."
+          }
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value $mingwBin
+          & $gcc --version
+
+      - name: Build
+        shell: pwsh
+        run: |
+          .\build.bat
+          if ($LASTEXITCODE -ne 0) {
+            throw "build.bat failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Package artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = 'spectrum.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "build artifact not found after build."
+          }
+          $stage = 'package'
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -LiteralPath $exe -Destination $stage -Force
+          Copy-Item -LiteralPath 'LICENSE' -Destination $stage -Force
+          $zip = "spectrum-$env:TAG-win64.zip"
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          "$hash  $zip" | Set-Content -Encoding ascii "$zip.sha256"
+          Write-Host "PACKAGE $zip ($hash)"
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "spectrum-$env:TAG-win64.zip"
+          gh release create $env:TAG $zip "$zip.sha256" `
+            --title $env:TAG `
+            --generate-notes `
+            --target "${{ github.sha }}"
+          if ($LASTEXITCODE -ne 0) {
+            throw "gh release create failed with exit code $LASTEXITCODE"
+          }

@@ -118,6 +118,25 @@ build.bat
 - [assets/spectrum.ico](assets/spectrum.ico)：多帧 PNG 压缩 ICO，含 **16 / 24 / 32 / 48 / 64 / 128 / 256 px** 七种尺寸，用于资源嵌入和 EXE 图标。
 - [assets/spectrum-256.png](assets/spectrum-256.png)、[assets/spectrum-512.png](assets/spectrum-512.png)：带透明通道的 PNG，适合文档、徽章或 GitHub 仓库的 Social preview（设置页可上传 512 px 版本）。
 
+## 自动发布
+
+仓库配有 [.github/workflows/release.yml](.github/workflows/release.yml)：推送 `v*` 标签即自动构建并发布。工作流在 GitHub 的 Windows runner 上复用本仓库的 `build.bat`（MinGW-w64）编译 `spectrum.exe`，把它和 `LICENSE` 打包为 `spectrum-<标签>-win64.zip`，同时生成同名的 `.sha256` 校验文件，然后自动创建 GitHub Release（标题为标签名，说明由 `--generate-notes` 根据提交记录自动生成）。发布使用工作流内置的 `GITHUB_TOKEN`，不需要配置任何 secrets。
+
+发布新版本：
+
+```bat
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+也可以不打标签，到仓库的 **Actions** 页面手动运行 "Release" 工作流（`workflow_dispatch`）来验证构建与打包；手动触发只构建工件，不会创建 Release。
+
+下载后可用 Windows 自带的 `certutil` 核对校验文件：
+
+```bat
+certutil -hashfile spectrum-v1.0.0-win64.zip SHA256
+```
+
 ## 项目结构
 
 ```text
@@ -137,6 +156,9 @@ build.bat
 │  └─ screenshot.png      界面截图（设备名已脱敏为示例）
 ├─ tools/
 │  └─ generate_icon.py    图标生成脚本（仅生成资源时需要 Pillow + NumPy）
+├─ .github/
+│  └─ workflows/
+│     └─ release.yml      推送 v* 标签自动构建并发布 Release
 ├─ .gitattributes / .editorconfig / .gitignore
 ├─ LICENSE                MIT
 └─ README.md
